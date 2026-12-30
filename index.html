@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Portfolio Dashboard — Mariella, Vero &amp; Gino</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a30;
+      --surface-2: #182340;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #eef2ff;
+      --muted: #9aa7c7;
+      --accent: #4f8cff;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top, #17254b 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px 14px 48px;
+    }
+    .container { max-width: 1240px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.88rem; margin-top: 3px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, .pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 13px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s ease;
+    }
+    button:hover, .pill:hover { background: var(--surface-2); }
+    button.primary { background: var(--accent); border-color: transparent; color: #fff; font-weight: 600; }
+    button.danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fecaca; }
+    .pill.active { background: var(--accent); border-color: transparent; color: #fff; font-weight: 600; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: rgba(18, 26, 48, 0.88);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      backdrop-filter: blur(8px);
+    }
+    .kpi-label { color: var(--muted); font-size: 0.8rem; }
+    .kpi-value { font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+    .kpi-sub { font-size: 0.82rem; margin-top: 4px; color: var(--muted); }
+    .pos { color: #4ade80; }
+    .neg { color: #f87171; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    td.num, th.num { text-align: right; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      background: rgba(79, 140, 255, 0.16);
+      color: #bfdbfe;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); }
+    input, select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+    footer {
+      margin-top: 22px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Portfolio Dashboard</h1>
+        <div class="subtitle" id="syncStatus">Lokale Daten geladen · Cloud-Sync wartet auf prices.json</div>
+      </div>
+      <div class="actions">
+        <button class="primary" onclick="openModal()">+ Position</button>
+        <button onclick="loadCloudPrices(true)">Live-Kurse laden</button>
+        <button onclick="resetDemoData()">Zurücksetzen</button>
+      </div>
+    </header>
+
+    <div class="filters" id="brokerFilters"></div>
+
+    <section class="kpis">
+      <div class="card">
+        <div class="kpi-label">Gesamtwert</div>
+        <div class="kpi-value" id="kpiValue">0,00 €</div>
+        <div class="kpi-sub" id="kpiCount">0 Positionen</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Einstandswert</div>
+        <div class="kpi-value" id="kpiCost">0,00 €</div>
+        <div class="kpi-sub">Historische Käufe</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Gewinn / Verlust</div>
+        <div class="kpi-value" id="kpiGain">0,00 €</div>
+        <div class="kpi-sub" id="kpiGainPct">0,00 %</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Sparpläne / Monat</div>
+        <div class="kpi-value" id="kpiSavings">0,00 €</div>
+        <div class="kpi-sub">Monatliche Ausführung</div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="kpi-label" style="margin-bottom:8px;">Verteilung nach Broker</div>
+        <canvas id="brokerChart" height="220"></canvas>
+      </div>
+      <div class="card">
+        <div class="kpi-label" style="margin-bottom:8px;">Top Positionen nach Wert</div>
+        <canvas id="posChart" height="220"></canvas>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Position</th>
+              <th>Broker</th>
+              <th class="num">Stück</th>
+              <th class="num">Kaufkurs</th>
+              <th class="num">Akt. Kurs</th>
+              <th class="num">Wert</th>
+              <th class="num">Gewinn/Verlust</th>
+              <th class="num">Sparplan</th>
+              <th class="num">Aktion</th>
+            </tr>
+          </thead>
+          <tbody id="positionsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <span>Depots: Mariella · Vero · Gino</span>
+      <span id="lastUpdated">Stand: lokal</span>
+    </footer>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <h3 id="modalTitle" style="margin:0 0 8px;">Position bearbeiten</h3>
+      <form id="positionForm" onsubmit="savePosition(event)">
+        <input type="hidden" id="editId" />
+        <div class="form-grid">
+          <label>Name
+            <input id="fName" required />
+          </label>
+          <label>ISIN
+            <input id="fIsin" />
+          </label>
+          <label>Broker
+            <select id="fBroker">
+              <option value="Mariella">Mariella</option>
+              <option value="Vero">Vero</option>
+              <option value="Gino">Gino</option>
+            </select>
+          </label>
+          <label>Stückzahl
+            <input id="fShares" type="number" step="any" required />
+          </label>
+          <label>Kaufkurs (€)
+            <input id="fBuyPrice" type="number" step="any" required />
+          </label>
+          <label>Akt. Kurs (€)
+            <input id="fCurrentPrice" type="number" step="any" required />
+          </label>
+          <label>Sparplan / Monat (€)
+            <input id="fSavingsPlan" type="number" step="any" value="0" />
+          </label>
+          <label>Ausführungstag
+            <input id="fSavingsDay" type="number" min="1" max="31" value="1" />
+          </label>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button type="button" onclick="closeModal()">Abbrechen</button>
+          <button type="submit" class="primary">Speichern</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'portfolio_dashboard_v10';
+    const BROKERS = ['Alle', 'Mariella', 'Vero', 'Gino'];
+
+    const DEFAULT_POSITIONS = [
+      // Mariella (2 ETFs)
+      { id: 'm-1', name: 'iShares Core MSCI EM IMI', isin: 'IE00BKM4GZ66', broker: 'Mariella', shares: 11.46017, buyPrice: 44.5124, currentPrice: 44.5124, savingsPlan: 0, savingsDay: 1 },
+      { id: 'm-2', name: 'Xtrackers MSCI World ex USA', isin: 'IE0006WW1TQ4', broker: 'Mariella', shares: 13.20441, buyPrice: 40.9696, currentPrice: 40.9696, savingsPlan: 0, savingsDay: 1 },
+
+      // Vero (5 ETFs + 6 Telekom Einzelkäufe)
+      { id: 'v-1', name: 'iShares Core MSCI EM IMI', isin: 'IE00BKM4GZ66', broker: 'Vero', shares: 25.2404, buyPrice: 44.5140, currentPrice: 44.5140, savingsPlan: 0, savingsDay: 1 },
+      { id: 'v-2', name: 'iShares Dow Jones Global Leaders', isin: 'DE0002635299', broker: 'Vero', shares: 4.02935, buyPrice: 92.6601, currentPrice: 92.6601, savingsPlan: 0, savingsDay: 1 },
+      { id: 'v-3', name: 'iShares Core S&P 500', isin: 'IE00B5BMR087', broker: 'Vero', shares: 0.64397, buyPrice: 750.5474, currentPrice: 750.5474, savingsPlan: 0, savingsDay: 1 },
+      { id: 'v-4', name: 'Vanguard FTSE All-World High Div. Yield', isin: 'IE00B8GKDB10', broker: 'Vero', shares: 4.99642, buyPrice: 97.5799, currentPrice: 97.5799, savingsPlan: 0, savingsDay: 1 },
+      { id: 'v-5', name: 'Xtrackers MSCI World ex USA', isin: 'IE0006WW1TQ4', broker: 'Vero', shares: 28.1338, buyPrice: 40.9650, currentPrice: 40.9650, savingsPlan: 0, savingsDay: 1 },
+      { id: 'v-dte-1', name: 'Deutsche Telekom AG (17.11.2021)', isin: 'DE0005557508', broker: 'Vero', shares: 44.856, buyPrice: 16.72, currentPrice: 29.37, savingsPlan: 0, savingsDay: 1 },
+      { id: 'v-dte-2', name: 'Deutsche Telekom AG (24.02.2023)', isin: 'DE0005557508', broker: 'Vero', shares: 14.316, buyPrice: 20.955, currentPrice: 29.37, savingsPlan: 0, savingsDay: 1 },
+      { id: 'v-dte-3', name: 'Deutsche Telekom AG (18.10.2023)', isin: 'DE0005557508', broker: 'Vero', shares: 18.532, buyPrice: 20.235, currentPrice: 29.37, savingsPlan: 0, savingsDay: 1 },
+      { id: 'v-dte-4', name: 'Deutsche Telekom AG (17.10.2024)', isin: 'DE0005557508', broker: 'Vero', shares: 26.882, buyPrice: 27.90, currentPrice: 29.37, savingsPlan: 0, savingsDay: 1 },
+      { id: 'v-dte-5', name: 'Deutsche Telekom AG (16.10.2025)', isin: 'DE0005557508', broker: 'Vero', shares: 20.527, buyPrice: 29.23, currentPrice: 29.37, savingsPlan: 0, savingsDay: 1 },
+      { id: 'v-dte-6', name: 'Deutsche Telekom AG (15.10.2026)', isin: 'DE0005557508', broker: 'Vero', shares: 18.322, buyPrice: 24.56, currentPrice: 29.37, savingsPlan: 0, savingsDay: 1 },
+
+      // Gino (6 ING ETFs + 1 Sparkasse/Deka Fonds)
+      { id: 'g-1', name: 'iShares Core MSCI EM IMI', isin: 'IE00BKM4GZ66', broker: 'Gino', shares: 8.35511, buyPrice: 44.5213, currentPrice: 44.5213, savingsPlan: 0, savingsDay: 1 },
+      { id: 'g-2', name: 'iShares EURO STOXX Banks 30-15', isin: 'DE0006289309', broker: 'Gino', shares: 3.6015, buyPrice: 27.8356, currentPrice: 27.8356, savingsPlan: 0, savingsDay: 1 },
+      { id: 'g-3', name: 'Vanguard FTSE All-World High Div. Yield', isin: 'IE00B8GKDB10', broker: 'Gino', shares: 1.27855, buyPrice: 97.5793, currentPrice: 97.5793, savingsPlan: 0, savingsDay: 1 },
+      { id: 'g-4', name: 'Xtrackers MSCI World Consumer Staples', isin: 'IE00BM67HN09', broker: 'Gino', shares: 1.79064, buyPrice: 54.6788, currentPrice: 54.6788, savingsPlan: 0, savingsDay: 1 },
+      { id: 'g-5', name: 'Xtrackers MSCI World Quality', isin: 'IE00BL25JL35', broker: 'Gino', shares: 1.51296, buyPrice: 83.1284, currentPrice: 83.1284, savingsPlan: 0, savingsDay: 1 },
+      { id: 'g-6', name: 'Xtrackers MSCI World ex USA', isin: 'IE0006WW1TQ4', broker: 'Gino', shares: 6.25631, buyPrice: 40.9842, currentPrice: 40.9842, savingsPlan: 0, savingsDay: 1 },
+      { id: 'g-7', name: 'Deka-GlobalChampions CF', isin: 'DE000DK0ECU8', broker: 'Gino', shares: 1, buyPrice: 1479.99, currentPrice: 1767.31, savingsPlan: 40, savingsDay: 30 }
+    ];
+
+    let activeBroker = 'Alle';
+    let positions = [];
+    let brokerChart = null;
+    let posChart = null;
+
+    const fmtEur = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(n || 0);
+    const fmtNum = (n, d = 3) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }).format(n || 0);
+
+    function loadPositions() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_POSITIONS));
+    }
+
+    function savePositions() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(positions)); } catch (e) {}
+    }
+
+    function renderFilters() {
+      const wrap = document.getElementById('brokerFilters');
+      wrap.innerHTML = BROKERS.map(b =>
+        `<button class="pill ${activeBroker === b ? 'active' : ''}" onclick="setBroker('${b}')">${b}</button>`
+      ).join('');
+    }
+
+    function setBroker(b) {
+      activeBroker = b;
+      renderFilters();
+      render();
+    }
+
+    function render() {
+      const filtered = activeBroker === 'Alle'
+        ? positions
+        : positions.filter(p => p.broker === activeBroker);
+
+      let totalVal = 0, totalCost = 0, totalSavings = 0;
+      const body = document.getElementById('positionsBody');
+      body.innerHTML = filtered.map(p => {
+        const val = (p.shares || 0) * (p.currentPrice || 0);
+        const cost = (p.shares || 0) * (p.buyPrice || 0);
+        const gain = val - cost;
+        const pct = cost > 0 ? (gain / cost) * 100 : 0;
+        totalVal += val;
+        totalCost += cost;
+        totalSavings += Number(p.savingsPlan || 0);
+        const cls = gain >= 0 ? 'pos' : 'neg';
+        return `
+          <tr>
+            <td><strong>${p.name}</strong><br><span style="color:var(--muted);font-size:0.75rem;">${p.isin || ''}</span></td>
+            <td><span class="badge">${p.broker}</span></td>
+            <td class="num">${fmtNum(p.shares, 4)}</td>
+            <td class="num">${fmtEur(p.buyPrice)}</td>
+            <td class="num">${fmtEur(p.currentPrice)}</td>
+            <td class="num"><strong>${fmtEur(val)}</strong></td>
+            <td class="num ${cls}">${gain >= 0 ? '+' : ''}${fmtEur(gain)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)</td>
+            <td class="num">${p.savingsPlan ? fmtEur(p.savingsPlan) + ' (' + (p.savingsDay || 1) + '.)' : '—'}</td>
+            <td class="num">
+              <button onclick="openModal('${p.id}')">Bearbeiten</button>
+              <button class="danger" onclick="deletePosition('${p.id}')">Löschen</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const gain = totalVal - totalCost;
+      const gainPct = totalCost > 0 ? (gain / totalCost) * 100 : 0;
+      document.getElementById('kpiValue').textContent = fmtEur(totalVal);
+      document.getElementById('kpiCount').textContent = `${filtered.length} Positionen`;
+      document.getElementById('kpiCost').textContent = fmtEur(totalCost);
+      const gainEl = document.getElementById('kpiGain');
+      gainEl.textContent = `${gain >= 0 ? '+' : ''}${fmtEur(gain)}`;
+      gainEl.className = `kpi-value ${gain >= 0 ? 'pos' : 'neg'}`;
+      document.getElementById('kpiGainPct').textContent = `${gainPct >= 0 ? '+' : ''}${gainPct.toFixed(2)} %`;
+      document.getElementById('kpiSavings').textContent = fmtEur(totalSavings);
+
+      renderCharts(filtered);
+      try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+    }
+
+    function renderCharts(filtered) {
+      if (typeof Chart === 'undefined') return;
+      try {
+        const byBroker = {};
+        filtered.forEach(p => {
+          byBroker[p.broker] = (byBroker[p.broker] || 0) + (p.shares || 0) * (p.currentPrice || 0);
+        });
+        const bCtx = document.getElementById('brokerChart').getContext('2d');
+        if (brokerChart) brokerChart.destroy();
+        brokerChart = new Chart(bCtx, {
+          type: 'doughnut',
+          data: {
+            labels: Object.keys(byBroker),
+            datasets: [{ data: Object.values(byBroker), backgroundColor: ['#4f8cff', '#22c55e', '#f59e0b', '#a855f7'] }]
+          },
+          options: { plugins: { legend: { labels: { color: '#eef2ff' } } } }
+        });
+
+        const sorted = [...filtered]
+          .map(p => ({ name: p.name.slice(0, 22), val: (p.shares || 0) * (p.currentPrice || 0) }))
+          .sort((a, b) => b.val - a.val)
+          .slice(0, 6);
+        const pCtx = document.getElementById('posChart').getContext('2d');
+        if (posChart) posChart.destroy();
+        posChart = new Chart(pCtx, {
+          type: 'bar',
+          data: {
+            labels: sorted.map(x => x.name),
+            datasets: [{ label: 'Wert (€)', data: sorted.map(x => x.val), backgroundColor: '#4f8cff' }]
+          },
+          options: {
+            indexAxis: 'y',
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#9aa7c7' }, grid: { color: 'rgba(255,255,255,0.06)' } },
+              y: { ticks: { color: '#eef2ff' }, grid: { display: false } }
+            }
+          }
+        });
+      } catch (e) {}
+    }
+
+    function openModal(id = null) {
+      document.getElementById('modalBackdrop').classList.add('open');
+      if (id) {
+        const p = positions.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('modalTitle').textContent = 'Position bearbeiten';
+        document.getElementById('editId').value = p.id;
+        document.getElementById('fName').value = p.name;
+        document.getElementById('fIsin').value = p.isin || '';
+        document.getElementById('fBroker').value = p.broker;
+        document.getElementById('fShares').value = p.shares;
+        document.getElementById('fBuyPrice').value = p.buyPrice;
+        document.getElementById('fCurrentPrice').value = p.currentPrice;
+        document.getElementById('fSavingsPlan').value = p.savingsPlan || 0;
+        document.getElementById('fSavingsDay').value = p.savingsDay || 1;
+      } else {
+        document.getElementById('modalTitle').textContent = 'Neue Position';
+        document.getElementById('positionForm').reset();
+        document.getElementById('editId').value = '';
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    }
+
+    function savePosition(e) {
+      e.preventDefault();
+      const id = document.getElementById('editId').value || ('p-' + Date.now());
+      const entry = {
+        id,
+        name: document.getElementById('fName').value.trim(),
+        isin: document.getElementById('fIsin').value.trim(),
+        broker: document.getElementById('fBroker').value,
+        shares: parseFloat(document.getElementById('fShares').value),
+        buyPrice: parseFloat(document.getElementById('fBuyPrice').value),
+        currentPrice: parseFloat(document.getElementById('fCurrentPrice').value),
+        savingsPlan: parseFloat(document.getElementById('fSavingsPlan').value || 0),
+        savingsDay: parseInt(document.getElementById('fSavingsDay').value || 1, 10)
+      };
+      const idx = positions.findIndex(x => x.id === id);
+      if (idx >= 0) positions[idx] = entry;
+      else positions.push(entry);
+      savePositions();
+      closeModal();
+      render();
+    }
+
+    function deletePosition(id) {
+      positions = positions.filter(x => x.id !== id);
+      savePositions();
+      render();
+    }
+
+    function resetDemoData() {
+      positions = JSON.parse(JSON.stringify(DEFAULT_POSITIONS));
+      savePositions();
+      render();
+    }
+
+    async function loadCloudPrices(manual = false) {
+      const statusEl = document.getElementById('syncStatus');
+      try {
+        const res = await fetch('./prices.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) {
+          if (manual) statusEl.textContent = 'Noch keine prices.json gefunden — nutze lokale Werte.';
+          return;
+        }
+        const data = await res.json();
+        if (!data || !data.prices) return;
+        let updated = 0;
+        positions.forEach(p => {
+          if (p.isin && typeof data.prices[p.isin] === 'number') {
+            p.currentPrice = data.prices[p.isin];
+            updated++;
+          }
+        });
+        savePositions();
+        render();
+        const dt = data.updated_at ? new Date(data.updated_at).toLocaleString('de-DE') : 'jetzt';
+        statusEl.textContent = `Cloud-Kurse aktiv (${updated} ISINs) · Stand: ${dt}`;
+        document.getElementById('lastUpdated').textContent = `Stand: ${dt}`;
+      } catch (e) {
+        if (manual) statusEl.textContent = 'Offline oder prices.json nicht erreichbar — lokale Werte aktiv.';
+      }
+    }
+
+    positions = loadPositions();
+    renderFilters();
+    render();
+    loadCloudPrices(false);
+  </script>
+</body>
+</html>
