@@ -50,3 +50,19 @@ payload = {
 
 with open("prices.json", "w", encoding="utf-8") as f:
     json.dump(payload, f, indent=2, ensure_ascii=False)
+    
+history_file = "history.json"
+try:
+    with open(history_file, "r", encoding="utf-8") as f:
+        history = json.load(f)
+except Exception:
+    history = []
+
+today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+entry = {"date": today, "prices": prices}
+history = [h for h in history if h.get("date") != today]
+history.append(entry)
+history = history[-180:]  # max. ~6 Monate
+
+with open(history_file, "w", encoding="utf-8") as f:
+    json.dump(history, f, indent=2, ensure_ascii=False)
