@@ -1,18 +1,18 @@
 {
-  "updated_at": "2026-12-31T09:13:17.733025+00:00",
+  "updated_at": "2026-12-31T16:57:02.224052+00:00",
   "prices": {
     "DE0005557508": 29.37,
-    "IE00BKM4GZ66": 44.657,
-    "DE0006289309": 28.055,
-    "IE00B8GKDB10": 84.26,
-    "IE00BK5BR626": 97.98,
-    "IE00B57X3V84": 92.69,
-    "IE00BM67HN09": 64.68,
-    "IE00BL25JL35": 73.06,
-    "IE0006WW1TQ4": 41.22,
-    "DE000A0F5UH1": 254.45,
-    "IE00B5BMR087": 751.32,
-    "DE0002635299": 65.56,
+    "IE00BKM4GZ66": 44.961,
+    "DE0006289309": 28.105,
+    "IE00B8GKDB10": 84.67,
+    "IE00BK5BR626": 98.49,
+    "IE00B57X3V84": 93.44,
+    "IE00BM67HN09": 65.32,
+    "IE00BL25JL35": 73.46,
+    "IE0006WW1TQ4": 41.355,
+    "DE000A0F5UH1": 255.95,
+    "IE00B5BMR087": 755.94,
+    "DE0002635299": 65.55,
     "DE000DK0ECU8": 456.54
   },
   "changes": {
@@ -23,70 +23,70 @@
       "pct": 0.03
     },
     "IE00BKM4GZ66": {
-      "price": 44.657,
-      "prev_close": 44.179,
-      "diff": 0.478,
-      "pct": 1.08
+      "price": 44.961,
+      "prev_close": 44.657,
+      "diff": 0.304,
+      "pct": 0.68
     },
     "DE0006289309": {
-      "price": 28.055,
-      "prev_close": 27.86,
-      "diff": 0.195,
-      "pct": 0.7
+      "price": 28.105,
+      "prev_close": 28.055,
+      "diff": 0.05,
+      "pct": 0.18
     },
     "IE00B8GKDB10": {
-      "price": 84.26,
-      "prev_close": 83.9,
-      "diff": 0.36,
-      "pct": 0.43
+      "price": 84.67,
+      "prev_close": 84.26,
+      "diff": 0.41,
+      "pct": 0.49
     },
     "IE00BK5BR626": {
-      "price": 97.98,
-      "prev_close": 97.54,
-      "diff": 0.44,
-      "pct": 0.45
+      "price": 98.49,
+      "prev_close": 97.98,
+      "diff": 0.51,
+      "pct": 0.52
     },
     "IE00B57X3V84": {
-      "price": 92.69,
-      "prev_close": 92.23,
-      "diff": 0.46,
-      "pct": 0.5
+      "price": 93.44,
+      "prev_close": 92.69,
+      "diff": 0.75,
+      "pct": 0.81
     },
     "IE00BM67HN09": {
-      "price": 64.68,
-      "prev_close": 64.57,
-      "diff": 0.11,
-      "pct": 0.17
+      "price": 65.32,
+      "prev_close": 64.68,
+      "diff": 0.64,
+      "pct": 0.99
     },
     "IE00BL25JL35": {
-      "price": 73.06,
-      "prev_close": 73.01,
-      "diff": 0.05,
-      "pct": 0.07
-    },
-    "IE0006WW1TQ4": {
-      "price": 41.22,
-      "prev_close": 41.125,
-      "diff": 0.095,
-      "pct": 0.23
-    },
-    "DE000A0F5UH1": {
-      "price": 254.45,
-      "prev_close": 253.05,
-      "diff": 1.4,
+      "price": 73.46,
+      "prev_close": 73.06,
+      "diff": 0.4,
       "pct": 0.55
     },
+    "IE0006WW1TQ4": {
+      "price": 41.355,
+      "prev_close": 41.22,
+      "diff": 0.135,
+      "pct": 0.33
+    },
+    "DE000A0F5UH1": {
+      "price": 255.95,
+      "prev_close": 254.45,
+      "diff": 1.5,
+      "pct": 0.59
+    },
     "IE00B5BMR087": {
-      "price": 751.32,
-      "prev_close": 749.64,
-      "diff": 1.68,
-      "pct": 0.22
+      "price": 755.94,
+      "prev_close": 751.32,
+      "diff": 4.62,
+      "pct": 0.61
     },
     "DE0002635299": {
-      "price": 65.56,
-      "prev_close": 65.67,
-      "diff": -0.11,
-      "pct": -0.17
+      "price": 65.55,
+      "prev_close": 65.56,
+      "diff": -0.01,
+      "pct": -0.02
     }
   }
 }
