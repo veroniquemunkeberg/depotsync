@@ -16,7 +16,7 @@ TICKERS = {
     "DE000A0F5UH1": "EXXT.DE",    # iShares NASDAQ-100
     "IE00B5BMR087": "SXR8.DE",    # iShares Core S&P 500
     "DE0002635299": "EXSA.DE",    # iShares STOXX Europe 600
-    "DE000DK0ECU8": "DK0ECU.F",  # Deka-GlobalChampions CF (Test, ggf. ohne Treffer)
+    "DE000DK0ECU8": "OG70.SG",  # Deka-GlobalChampions CF (Test, ggf. ohne Treffer)
 }
 
 prices = {}
