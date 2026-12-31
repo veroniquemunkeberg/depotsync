@@ -168,19 +168,37 @@
         <!-- 1. Broker-Filter -->
         <section class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="brokerFilters"></section>
 
-        <!-- 2. Ganz oben: HEUTE-Wert -->
+        <!-- 2. Ganz oben: HEUTE-Wert (Variante 2: Klartext & Datenstatus) -->
         <section class="card p-5 border-sky-500/30 bg-gradient-to-br from-slate-900 to-slate-950">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <div class="flex items-center gap-2 mb-1">
                         <span class="text-sky-400"><i data-lucide="activity" class="w-4 h-4"></i></span>
                         <span class="text-xs font-semibold text-sky-300 uppercase tracking-wider">Heute</span>
                     </div>
-                    <div id="kpiTodayGain" class="text-3xl font-bold tabular-nums text-slate-200">—</div>
+                    <div class="flex items-baseline gap-2.5 flex-wrap">
+                        <div id="kpiTodayGain" class="text-3xl font-bold tabular-nums text-slate-200">—</div>
+                        <span id="kpiTodayGainPct" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-slate-800 text-slate-300">—</span>
+                    </div>
+                    <div id="kpiTodayScope" class="text-xs text-slate-400 mt-1">Tagesveränderung (Alle Broker)</div>
                 </div>
-                <div class="sm:text-right">
-                    <div id="kpiTodayMeta" class="text-sm font-medium text-slate-300">0 ↑ · 0 ↓ · 0 sonstiges</div>
-                    <div id="kpiTodayScope" class="text-xs text-slate-400 mt-0.5">Tagesveränderung (Alle Broker)</div>
+                <div class="flex flex-wrap gap-2 items-center">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                        <span id="countUp">0</span> Gewinner ↑
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                        <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                        <span id="countDown">0</span> Verlierer ↓
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                        <span id="countUnchanged">0</span> Unverändert ±0
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                        <span id="countNoData">0</span> Ohne Tageskurs / k.A.
+                    </span>
                 </div>
             </div>
         </section>
@@ -308,7 +326,7 @@
         </section>
 
         <footer class="text-center text-xs text-slate-500 py-4">
-            DepotSync • Offline-fähig • Lokal gespeichert + Cloud-Kurse & Verlauf (v13)
+            DepotSync • Offline-fähig • Lokal gespeichert + Cloud-Kurse & Verlauf (v14)
         </footer>
     </main>
 
@@ -635,9 +653,25 @@
             const totalGain = totalValue - totalCost;
             const totalGainPct = totalCost > 0 ? (totalGain / totalCost) * 100 : 0;
             const todayGain = data.reduce((s, p) => s + p.todayDiff, 0);
+            const costBeforeToday = totalValue - todayGain;
+            const todayPctAvg = costBeforeToday > 0 ? (todayGain / costBeforeToday) * 100 : 0;
+
             const upCount = data.filter(p => p.moveDir === 'UP').length;
             const downCount = data.filter(p => p.moveDir === 'DOWN').length;
-            const otherCount = data.filter(p => p.moveDir === 'OTHER').length;
+
+            let unchangedCount = 0;
+            let noDataCount = 0;
+            data.forEach(p => {
+                if (p.moveDir === 'OTHER') {
+                    const ch = cloudChanges[p.isin];
+                    if (ch && Number.isFinite(Number(ch.pct))) {
+                        unchangedCount++;
+                    } else {
+                        noDataCount++;
+                    }
+                }
+            });
+
             const sparplanSum = data.reduce((s, p) => s + p.sparplanAmount, 0);
             const sparplanCount = data.filter(p => p.sparplanAmount > 0).length;
 
@@ -658,7 +692,16 @@
             const todayEl = document.getElementById('kpiTodayGain');
             todayEl.textContent = fmtEUR(todayGain, true);
             todayEl.className = 'text-3xl font-bold tabular-nums ' + (todayGain > 0 ? 'text-emerald-400' : todayGain < 0 ? 'text-rose-400' : 'text-slate-200');
-            document.getElementById('kpiTodayMeta').textContent = `${upCount} ↑ · ${downCount} ↓ · ${otherCount} sonstiges`;
+
+            const todayPctEl = document.getElementById('kpiTodayGainPct');
+            todayPctEl.textContent = fmtPct(todayPctAvg, true);
+            todayPctEl.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums ' +
+                (todayGain > 0 ? 'bg-emerald-500/15 text-emerald-400' : todayGain < 0 ? 'bg-rose-500/15 text-rose-400' : 'bg-slate-800 text-slate-300');
+
+            document.getElementById('countUp').textContent = upCount;
+            document.getElementById('countDown').textContent = downCount;
+            document.getElementById('countUnchanged').textContent = unchangedCount;
+            document.getElementById('countNoData').textContent = noDataCount;
 
             document.getElementById('kpiSparplanSum').textContent = fmtEUR(sparplanSum);
             document.getElementById('kpiSparplanCount').textContent = sparplanCount + ' aktive Sparpläne';
