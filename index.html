@@ -233,7 +233,7 @@
             <div class="card p-5 lg:col-span-2">
                 <div class="flex items-center justify-between mb-3">
                     <h2 class="text-sm font-semibold text-white">Broker-Übersicht</h2>
-                    <span class="text-xs text-slate-400">Einzelwerte & Sparpläne</span>
+                    <span class="text-xs text-slate-400">ETFs / Fonds & Aktien</span>
                 </div>
                 <div id="brokerSummaryGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
             </div>
@@ -295,7 +295,7 @@
         </section>
 
         <footer class="text-center text-xs text-slate-500 py-4">
-            DepotSync • Offline-fähig • Lokal gespeichert + Cloud-Kurse & Verlauf (v11)
+            DepotSync • Offline-fähig • Lokal gespeichert + Cloud-Kurse & Verlauf (v12)
         </footer>
     </main>
 
@@ -411,7 +411,7 @@
             { id: 'g4', broker: 'Gino', name: 'Xtrackers MSCI World Consumer Staples UCITS ETF 1C', isin: 'IE00BM67HN09', shares: 1.79064, avgPrice: 47.469061, currentPrice: 54.6788, sparplanAmount: 5, sparplanDay: 1 },
             { id: 'g5', broker: 'Gino', name: 'Xtrackers MSCI World Quality UCITS ETF 1C USD', isin: 'IE00BL25JL35', shares: 1.51296, avgPrice: 76.009941, currentPrice: 83.1284, sparplanAmount: 10, sparplanDay: 1 },
             { id: 'g6', broker: 'Gino', name: 'Xtrackers MSCI World ex USA UCITS ETF 1C', isin: 'IE0006WW1TQ4', shares: 6.25631, avgPrice: 38.36127, currentPrice: 40.9842, sparplanAmount: 20, sparplanDay: 1 },
-            { id: 's1', broker: 'Gino', name: 'Deka-GlobalChampions CF', isin: 'DE000DK0ECU8', shares: 3.865, avgPrice: 382.9211, currentPrice: 1767.31, sparplanAmount: 40, sparplanDay: 26 }
+            { id: 's1', broker: 'Gino', name: 'Deka-GlobalChampions CF', isin: 'DE000DK0ECU8', shares: 3.865, avgPrice: 382.9211, currentPrice: 456.54, sparplanAmount: 40, sparplanDay: 30 }
         ];
 
         const BROKER_COLORS = ['#f59e0b', '#10b981', '#38bdf8', '#a78bfa', '#f43f5e', '#fb923c'];
@@ -445,6 +445,15 @@
             return String(str || '').replace(/[&<>"']/g, function(m) {
                 return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
             });
+        }
+
+        function getAssetType(p) {
+            const name = String(p.name || '').toLowerCase();
+            const isin = String(p.isin || '').toUpperCase();
+            if (name.includes('etf') || name.includes('ucits') || name.includes('deka-') || isin === 'DE000DK0ECU8') {
+                return 'ETF';
+            }
+            return 'AKTIE';
         }
 
         function showToast(msg) {
@@ -508,7 +517,8 @@
 
             const sparplanAmount = Number(p.sparplanAmount) || 0;
             const sparplanDay = Number(p.sparplanDay) || 0;
-            return { ...p, shares, avgPrice, currentPrice, costBasis, totalValue, gain, gainPct, todayPct, todayDiff, moveDir, sparplanAmount, sparplanDay };
+            const assetType = getAssetType(p);
+            return { ...p, shares, avgPrice, currentPrice, costBasis, totalValue, gain, gainPct, todayPct, todayDiff, moveDir, sparplanAmount, sparplanDay, assetType };
         }
 
         async function refreshCloudData(showFeedback = false) {
@@ -653,6 +663,12 @@
                 const gain = value - cost;
                 const gainPct = cost > 0 ? (gain / cost) * 100 : 0;
                 const spSum = items.reduce((s, p) => s + p.sparplanAmount, 0);
+
+                const etfValue = items.filter(p => p.assetType === 'ETF').reduce((s, p) => s + p.totalValue, 0);
+                const stockValue = items.filter(p => p.assetType === 'AKTIE').reduce((s, p) => s + p.totalValue, 0);
+                const etfShare = value > 0 ? (etfValue / value) * 100 : 0;
+                const stockShare = value > 0 ? (stockValue / value) * 100 : 0;
+
                 const color = BROKER_COLORS[idx % BROKER_COLORS.length];
                 const isPos = gain >= 0;
                 const safeBroker = escapeHtml(broker).replace(/'/g, "\\'");
@@ -670,6 +686,16 @@
                         <div class="flex items-center justify-between mt-1 text-xs tabular-nums">
                             <span class="${isPos ? 'text-emerald-400' : 'text-rose-400'}">${fmtEUR(gain, true)} (${fmtPct(gainPct, true)})</span>
                             <span class="text-amber-400">${fmtEUR(spSum)}/M</span>
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-slate-800/80 space-y-1 text-xs tabular-nums">
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-400">ETFs / Fonds</span>
+                                <span class="text-slate-200 font-medium">${fmtEUR(etfValue)} <span class="text-slate-500">(${pctFmt.format(etfShare)} %)</span></span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-400">Aktien</span>
+                                <span class="text-slate-200 font-medium">${fmtEUR(stockValue)} <span class="text-slate-500">(${pctFmt.format(stockShare)} %)</span></span>
+                            </div>
                         </div>
                     </div>
                 `;
