@@ -151,7 +151,7 @@
                     <i data-lucide="plus" class="w-4 h-4"></i>
                     <span>Neue Position</span>
                 </button>
-                <button type="button" onclick="loadCloudPrices(true)" class="btn-secondary">
+                <button type="button" onclick="refreshCloudData(true)" class="btn-secondary">
                     <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                     <span>Live-Kurse</span>
                 </button>
@@ -239,6 +239,22 @@
             </div>
         </section>
 
+        <section class="card p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-3">
+                <div>
+                    <h2 class="text-sm font-semibold text-white">Verlauf je Broker</h2>
+                    <p id="historyHint" class="text-xs text-slate-400">Vergleich Einstandswert vs. aktueller Wert (wird mit history.json zur Zeitreihe)</p>
+                </div>
+                <span class="text-xs text-slate-400">In EUR</span>
+            </div>
+            <div id="historyChartWrapper" class="relative h-64">
+                <canvas id="brokerHistoryChart"></canvas>
+            </div>
+            <p id="historyChartFallback" class="hidden text-xs text-slate-400 text-center py-10">
+                Verlaufsdiagramm offline nicht verfügbar.
+            </p>
+        </section>
+
         <section class="card overflow-hidden">
             <div class="p-4 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div>
@@ -279,7 +295,7 @@
         </section>
 
         <footer class="text-center text-xs text-slate-500 py-4">
-            DepotSync • Offline-fähig • Lokal gespeichert + Cloud-Kurse (v10)
+            DepotSync • Offline-fähig • Lokal gespeichert + Cloud-Kurse & Verlauf (v11)
         </footer>
     </main>
 
@@ -403,11 +419,13 @@
         let positions = [];
         let cloudPrices = {};
         let cloudChanges = {};
+        let priceHistory = [];
         let activeBroker = 'ALL';
         let activeMove = 'ALL';
         let searchQuery = '';
         let deleteTargetId = null;
         let brokerChartInstance = null;
+        let brokerHistoryChartInstance = null;
 
         const eurFmt = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
         const pctFmt = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -493,8 +511,9 @@
             return { ...p, shares, avgPrice, currentPrice, costBasis, totalValue, gain, gainPct, todayPct, todayDiff, moveDir, sparplanAmount, sparplanDay };
         }
 
-        async function loadCloudPrices(showFeedback = false) {
+        async function refreshCloudData(showFeedback = false) {
             const subEl = document.getElementById('statusSubtitle');
+            let loadedPrices = false;
             try {
                 const res = await fetch(`./prices.json?t=${Date.now()}`, { cache: 'no-store' });
                 if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -506,6 +525,7 @@
                 }
                 cloudPrices = cleanPrices;
                 cloudChanges = data.changes || {};
+                loadedPrices = true;
                 const count = Object.keys(cloudPrices).length;
                 const stamp = data.updated_at ? new Date(data.updated_at).toLocaleString('de-DE') : 'unbekannt';
                 if (subEl) {
@@ -513,12 +533,24 @@
                         ? `Cloud-Kurse aktiv (${count} ISINs) · Stand: ${stamp}`
                         : 'prices.json ohne gültige Kurse — lokale Werte aktiv.';
                 }
-                if (showFeedback) showToast('Cloud-Kurse aktualisiert');
             } catch (err) {
                 if (subEl && !Object.keys(cloudPrices).length) {
                     subEl.textContent = 'Offline oder prices.json nicht erreichbar — lokale Werte aktiv.';
                 }
-                if (showFeedback) showToast('Keine Cloud-Kurse erreichbar (lokale Werte aktiv)');
+            }
+
+            try {
+                const hRes = await fetch(`./history.json?t=${Date.now()}`, { cache: 'no-store' });
+                if (hRes.ok) {
+                    const hData = await hRes.json();
+                    priceHistory = Array.isArray(hData) ? hData : [];
+                }
+            } catch (err) {
+                priceHistory = [];
+            }
+
+            if (showFeedback) {
+                showToast(loadedPrices ? 'Cloud-Kurse & Verlauf aktualisiert' : 'Keine Cloud-Kurse erreichbar (lokale Werte aktiv)');
             }
             renderAll();
         }
@@ -703,6 +735,114 @@
             }
         }
 
+        function renderHistoryChart() {
+            const canvas = document.getElementById('brokerHistoryChart');
+            const wrapper = document.getElementById('historyChartWrapper');
+            const fallback = document.getElementById('historyChartFallback');
+            const hint = document.getElementById('historyHint');
+            if (!canvas || !wrapper || !fallback) return;
+
+            try {
+                if (typeof Chart === 'undefined') {
+                    wrapper.classList.add('hidden');
+                    fallback.classList.remove('hidden');
+                    return;
+                }
+                wrapper.classList.remove('hidden');
+                fallback.classList.add('hidden');
+
+                const allEnriched = positions.map(enrich);
+                const brokers = activeBroker === 'ALL' ? getBrokerList() : [activeBroker];
+
+                let labels = [];
+                let datasets = [];
+
+                if (Array.isArray(priceHistory) && priceHistory.length >= 2) {
+                    labels = priceHistory.map(h => h.date || '');
+                    datasets = brokers.map(function(broker) {
+                        const colorIdx = getBrokerList().indexOf(broker);
+                        const color = BROKER_COLORS[(colorIdx >= 0 ? colorIdx : 0) % BROKER_COLORS.length];
+                        const items = allEnriched.filter(p => p.broker === broker);
+                        const series = priceHistory.map(function(snap) {
+                            const snapPrices = snap.prices || {};
+                            return items.reduce(function(sum, p) {
+                                const px = Number(snapPrices[p.isin]);
+                                const usePx = Number.isFinite(px) && px > 0 ? px : p.currentPrice;
+                                return sum + (p.shares * usePx);
+                            }, 0);
+                        });
+                        return {
+                            label: broker,
+                            data: series,
+                            borderColor: color,
+                            backgroundColor: color + '22',
+                            borderWidth: 2.5,
+                            tension: 0.25,
+                            pointRadius: 2
+                        };
+                    });
+                    if (hint) hint.textContent = `Tägliche Zeitreihe aus history.json (${priceHistory.length} Tage)`;
+                } else {
+                    labels = ['Einstand', 'Aktuell'];
+                    datasets = brokers.map(function(broker) {
+                        const colorIdx = getBrokerList().indexOf(broker);
+                        const color = BROKER_COLORS[(colorIdx >= 0 ? colorIdx : 0) % BROKER_COLORS.length];
+                        const items = allEnriched.filter(p => p.broker === broker);
+                        const cost = items.reduce((s, p) => s + p.costBasis, 0);
+                        const val = items.reduce((s, p) => s + p.totalValue, 0);
+                        return {
+                            label: broker,
+                            data: [cost, val],
+                            borderColor: color,
+                            backgroundColor: color + '22',
+                            borderWidth: 2.5,
+                            tension: 0.2,
+                            pointRadius: 4
+                        };
+                    });
+                    if (hint) hint.textContent = 'Vergleich Einstandswert vs. aktueller Wert (wird mit history.json zur Zeitreihe)';
+                }
+
+                if (brokerHistoryChartInstance) brokerHistoryChartInstance.destroy();
+                brokerHistoryChartInstance = new Chart(canvas, {
+                    type: 'line',
+                    data: { labels, datasets },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { color: '#cbd5e1', boxWidth: 12, padding: 14, font: { size: 12 } }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(ctx) {
+                                        return ' ' + ctx.dataset.label + ': ' + fmtEUR(ctx.raw);
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,0.12)' } },
+                            y: {
+                                ticks: {
+                                    color: '#94a3b8',
+                                    callback: function(v) { return fmtEUR(v); }
+                                },
+                                grid: { color: 'rgba(148,163,184,0.12)' }
+                            }
+                        }
+                    }
+                });
+            } catch (err) {
+                console.warn('History chart skipped:', err);
+                wrapper.classList.add('hidden');
+                fallback.classList.remove('hidden');
+            }
+        }
+
         function renderTable(data) {
             const tbody = document.getElementById('positionsTableBody');
             const countEl = document.getElementById('tableCount');
@@ -769,6 +909,7 @@
             renderKPIs(kpiData);
             renderBrokerSummary();
             renderChart();
+            renderHistoryChart();
             renderTable(tableData);
             refreshIcons();
         }
@@ -874,7 +1015,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             loadPositions();
             renderAll();
-            loadCloudPrices(false);
+            refreshCloudData(false);
 
             const searchEl = document.getElementById('searchInput');
             if (searchEl) {
