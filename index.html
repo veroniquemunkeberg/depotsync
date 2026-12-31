@@ -1,406 +1,889 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" class="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portfolio Dashboard — Mariella, Vero & Gino</title>
-  <style>
-    :root {
-      --bg: #081124;
-      --card: #101d38;
-      --card-2: #162647;
-      --border: rgba(255, 255, 255, 0.09);
-      --text: #f3f6fc;
-      --muted: #9fb0cc;
-      --accent: #3b82f6;
-      --up: #16a34a;
-      --down: #ef4444;
-      --neutral: #94a3b8;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 16px;
-    }
-    .wrap { max-width: 900px; margin: 0 auto; }
-    h1 { margin: 0 0 6px; font-size: 28px; }
-    .sub { color: var(--muted); font-size: 14px; margin-bottom: 14px; line-height: 1.4; }
-    .toolbar, .filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    button {
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      padding: 10px 14px;
-      border-radius: 12px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button.primary { background: var(--accent); border-color: var(--accent); }
-    button.active { background: var(--accent); border-color: var(--accent); }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-    }
-    .label { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
-    .val { font-size: 26px; font-weight: 700; }
-    .meta { color: var(--muted); font-size: 13px; margin-top: 6px; }
-    .up { color: #22c55e; }
-    .down { color: #f87171; }
-    .neutral { color: var(--neutral); }
-    .section-title {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 18px 0 10px;
-    }
-    .section-title h2 { margin: 0; font-size: 18px; }
-    .pos-list { display: flex; flex-direction: column; gap: 10px; }
-    .pos {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      align-items: center;
-    }
-    .pos-name { font-weight: 700; font-size: 15px; }
-    .pos-sub { color: var(--muted); font-size: 12px; margin-top: 3px; }
-    .pos-right { text-align: right; min-width: 110px; }
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      background: rgba(255,255,255,0.08);
-    }
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.65);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 50;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      width: 100%;
-      max-width: 440px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
-    }
-    .field { margin-bottom: 10px; }
-    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    .field input, .field select {
-      width: 100%;
-      padding: 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 14px;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DepotSync – Multi-Broker Portfolio Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        fontFamily: { sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'] }
+                    }
+                }
+            };
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #020617;
+            color: #f1f5f9;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .card {
+            background-color: #0f172a;
+            border: 1px solid #1e293b;
+            border-radius: 16px;
+        }
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 500;
+            border: 1px solid #1e293b;
+            background-color: #0f172a;
+            color: #cbd5e1;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .pill.active {
+            background-color: #f59e0b;
+            border-color: #f59e0b;
+            color: #020617;
+            font-weight: 600;
+        }
+        .btn-primary {
+            background-color: #f59e0b;
+            color: #020617;
+            font-weight: 600;
+            border-radius: 12px;
+            padding: 10px 16px;
+            font-size: 14px;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-secondary {
+            background-color: #1e293b;
+            color: #f1f5f9;
+            font-weight: 500;
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-size: 14px;
+            border: 1px solid #334155;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px 14px;
+            border-bottom: 1px solid #1e293b;
+            text-align: left;
+            font-size: 13px;
+        }
+        th {
+            color: #94a3b8;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background-color: #0b1120;
+        }
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(2, 6, 23, 0.8);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 50;
+        }
+        .modal-backdrop.open { display: flex; }
+        input, select {
+            width: 100%;
+            background-color: #1e293b;
+            border: 1px solid #334155;
+            color: #f1f5f9;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 14px;
+            outline: none;
+        }
+        input:focus, select:focus {
+            border-color: #f59e0b;
+        }
+    </style>
 </head>
-<body>
-  <div class="wrap">
-    <h1>Portfolio Dashboard</h1>
-    <div id="statusText" class="sub">Offline oder prices.json nicht erreichbar — lokale Werte aktiv.</div>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
 
-    <div class="toolbar">
-      <button class="primary" onclick="openModal()">+ Position</button>
-      <button onclick="loadPrices(true)">Live-Kurse laden</button>
-      <button onclick="resetData()">Zurücksetzen</button>
-    </div>
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-sm font-medium text-slate-100 shadow-2xl"></div>
 
-    <div id="brokerFilters" class="filters">
-      <button class="active" data-broker="Alle" onclick="setBroker('Alle')">Alle</button>
-      <button data-broker="Mariella" onclick="setBroker('Mariella')">Mariella</button>
-      <button data-broker="Vero" onclick="setBroker('Vero')">Vero</button>
-      <button data-broker="Gino" onclick="setBroker('Gino')">Gino</button>
-    </div>
-
-    <div class="grid">
-      <div class="card">
-        <div class="label">Gesamtwert</div>
-        <div id="kpiValue" class="val">0,00 €</div>
-        <div id="kpiCount" class="meta">0 Positionen</div>
-      </div>
-      <div class="card">
-        <div class="label">Einstandswert</div>
-        <div id="kpiCost" class="val">0,00 €</div>
-        <div class="meta">Historische Käufe</div>
-      </div>
-      <div class="card">
-        <div class="label">Gewinn / Verlust</div>
-        <div id="kpiTotalPnl" class="val">0,00 €</div>
-        <div id="kpiTotalPct" class="meta">0,00 %</div>
-      </div>
-      <div class="card">
-        <div class="label">Heute (Veränderung)</div>
-        <div id="kpiToday" class="val">0,00 €</div>
-        <div id="kpiTodayMeta" class="meta">0 ↑ · 0 ↓ · 0 sonstiges</div>
-      </div>
-      <div class="card">
-        <div class="label">Sparpläne / Monat</div>
-        <div id="kpiSavings" class="val">40,00 €</div>
-        <div class="meta">Monatliche Ausführung</div>
-      </div>
-    </div>
-
-    <div class="section-title">
-      <h2>Kursveränderung heute</h2>
-      <div id="moveFilters" class="filters" style="margin:0;">
-        <button class="active" data-move="alle" onclick="setMove('alle')">Alle</button>
-        <button data-move="up" onclick="setMove('up')">Nach oben</button>
-        <button data-move="down" onclick="setMove('down')">Nach unten</button>
-        <button data-move="other" onclick="setMove('other')">Sonstiges</button>
-      </div>
-    </div>
-
-    <div id="positionsList" class="pos-list"></div>
-  </div>
-
-  <div id="modalBackdrop" class="modal-backdrop">
-    <div class="modal">
-      <h3 style="margin-top:0;">Neue Position</h3>
-      <div class="field">
-        <label>Depot</label>
-        <select id="mBroker">
-          <option value="Mariella">Mariella</option>
-          <option value="Vero">Vero</option>
-          <option value="Gino">Gino</option>
-        </select>
-      </div>
-      <div class="field"><label>Name</label><input id="mName" placeholder="z. B. Deutsche Telekom AG" /></div>
-      <div class="field"><label>ISIN</label><input id="mIsin" placeholder="z. B. DE0005557508" /></div>
-      <div class="field"><label>Stückzahl</label><input id="mShares" type="number" step="any" value="1" /></div>
-      <div class="field"><label>Kaufpreis (€)</label><input id="mBuy" type="number" step="any" value="100" /></div>
-      <div class="field"><label>Sparplan / Monat (€)</label><input id="mSavings" type="number" step="any" value="0" /></div>
-      <div class="toolbar" style="justify-content:flex-end; margin-bottom:0;">
-        <button onclick="closeModal()">Abbrechen</button>
-        <button class="primary" onclick="addPosition()">Speichern</button>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const STORAGE_KEY = 'depotsync_positions_v1';
-    const DEFAULT_POSITIONS = [
-      { id: '1', broker: 'Mariella', name: 'ETF Mariella 1', isin: 'IE00BKM4GZ66', shares: 10, buyPrice: 30, fallbackPrice: 32, savings: 0 },
-      { id: '2', broker: 'Vero', name: 'Deutsche Telekom AG', isin: 'DE0005557508', shares: 50, buyPrice: 22, fallbackPrice: 29, savings: 0 },
-      { id: '3', broker: 'Gino', name: 'Deka-GlobalChampions CF', isin: 'DE000DK2E607', shares: 5, buyPrice: 80, fallbackPrice: 84, savings: 40 }
-    ];
-
-    let positions = [];
-    let cloudPrices = {};
-    let cloudChanges = {};
-    let activeBroker = 'Alle';
-    let activeMove = 'alle';
-
-    const fmtEur = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(Number.isFinite(n) ? n : 0);
-    const fmtSignEur = (n) => (n > 0 ? '+' : '') + fmtEur(n);
-
-    function loadPositions() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        positions = raw ? JSON.parse(raw) : [...DEFAULT_POSITIONS];
-      } catch (e) {
-        positions = [...DEFAULT_POSITIONS];
-      }
-    }
-
-    function savePositions() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(positions)); } catch (e) {}
-    }
-
-    function setBroker(broker) {
-      activeBroker = broker;
-      document.querySelectorAll('#brokerFilters button').forEach(b => b.classList.toggle('active', b.dataset.broker === broker));
-      render();
-    }
-
-    function setMove(move) {
-      activeMove = move;
-      document.querySelectorAll('#moveFilters button').forEach(b => b.classList.toggle('active', b.dataset.move === move));
-      render();
-    }
-
-    async function loadPrices(showFeedback = false) {
-      const statusEl = document.getElementById('statusText');
-      try {
-        const res = await fetch(`./prices.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        const rawPrices = data.prices || {};
-        const cleanPrices = {};
-        for (const [isin, val] of Object.entries(rawPrices)) {
-          const num = Number(val);
-          if (Number.isFinite(num)) cleanPrices[isin] = num;
-        }
-        cloudPrices = cleanPrices;
-        cloudChanges = data.changes || {};
-        const count = Object.keys(cloudPrices).length;
-        const stamp = data.updated_at ? new Date(data.updated_at).toLocaleString('de-DE') : 'unbekannt';
-        statusEl.textContent = count > 0
-          ? `Cloud-Kurse aktiv (${count} ISINs) · Stand: ${stamp}`
-          : 'prices.json geladen, aber keine gültigen Kurse enthalten — lokale Werte aktiv.';
-      } catch (e) {
-        if (showFeedback || !Object.keys(cloudPrices).length) {
-          statusEl.textContent = 'Offline oder prices.json nicht erreichbar — lokale Werte aktiv.';
-        }
-      }
-      render();
-    }
-
-    function getMoveDirection(change) {
-      if (!change || !Number.isFinite(Number(change.pct))) return 'other';
-      const pct = Number(change.pct);
-      if (pct > 0.05) return 'up';
-      if (pct < -0.05) return 'down';
-      return 'other';
-    }
-
-    function render() {
-      try {
-        const filtered = positions.filter(p => activeBroker === 'Alle' || p.broker === activeBroker);
-        let totalValue = 0, totalCost = 0, totalSavings = 0, todayDiffEur = 0;
-        let upCount = 0, downCount = 0, otherCount = 0;
-
-        const enriched = filtered.map(p => {
-          const shares = Number(p.shares) || 0;
-          const buyPrice = Number(p.buyPrice) || 0;
-          const price = Number.isFinite(cloudPrices[p.isin]) ? cloudPrices[p.isin] : (Number(p.fallbackPrice) || buyPrice);
-          const value = shares * price;
-          const cost = shares * buyPrice;
-          const ch = cloudChanges[p.isin] || null;
-          const pct = ch && Number.isFinite(Number(ch.pct)) ? Number(ch.pct) : null;
-          const diffEur = pct !== null ? value * (pct / 100) : 0;
-          const move = getMoveDirection(ch);
-
-          totalValue += value;
-          totalCost += cost;
-          totalSavings += Number(p.savings) || 0;
-          todayDiffEur += diffEur;
-
-          if (move === 'up') upCount++;
-          else if (move === 'down') downCount++;
-          else otherCount++;
-
-          return { ...p, price, value, cost, pnl: value - cost, pct, diffEur, move };
-        });
-
-        const totalPnl = totalValue - totalCost;
-        const totalPct = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0;
-
-        document.getElementById('kpiValue').textContent = fmtEur(totalValue);
-        document.getElementById('kpiCount').textContent = `${filtered.length} Positionen`;
-        document.getElementById('kpiCost').textContent = fmtEur(totalCost);
-
-        const pnlEl = document.getElementById('kpiTotalPnl');
-        pnlEl.textContent = fmtSignEur(totalPnl);
-        pnlEl.className = 'val ' + (totalPnl >= 0 ? 'up' : 'down');
-        document.getElementById('kpiTotalPct').textContent = `${totalPct >= 0 ? '+' : ''}${totalPct.toFixed(2)} %`;
-
-        const todayEl = document.getElementById('kpiToday');
-        todayEl.textContent = fmtSignEur(todayDiffEur);
-        todayEl.className = 'val ' + (todayDiffEur > 0 ? 'up' : todayDiffEur < 0 ? 'down' : 'neutral');
-        document.getElementById('kpiTodayMeta').textContent = `${upCount} ↑ · ${downCount} ↓ · ${otherCount} sonstiges`;
-        document.getElementById('kpiSavings').textContent = fmtEur(totalSavings);
-
-        const visible = enriched
-          .filter(item => activeMove === 'alle' || item.move === activeMove)
-          .sort((a, b) => (b.pct ?? -999) - (a.pct ?? -999));
-
-        const list = document.getElementById('positionsList');
-        if (!visible.length) {
-          list.innerHTML = '<div class="card meta">Keine Positionen in dieser Kategorie.</div>';
-          return;
-        }
-
-        list.innerHTML = visible.map(item => {
-          const moveLabel = item.move === 'up' ? '↑ Nach oben' : item.move === 'down' ? '↓ Nach unten' : '• Sonstiges';
-          const moveClass = item.move === 'up' ? 'up' : item.move === 'down' ? 'down' : 'neutral';
-          const pctText = item.pct !== null ? `${item.pct >= 0 ? '+' : ''}${item.pct.toFixed(2)} %` : 'k. A.';
-          return `
-            <div class="pos">
-              <div>
-                <div class="pos-name">${item.name} <span class="badge">${item.broker}</span></div>
-                <div class="pos-sub">${item.isin} · ${item.shares} Stk. · Kurs: ${fmtEur(item.price)}</div>
-              </div>
-              <div class="pos-right">
-                <div class="pos-name">${fmtEur(item.value)}</div>
-                <div class="pos-sub ${moveClass}">${moveLabel} (${pctText})</div>
-              </div>
+    <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                    <i data-lucide="layers" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight text-white">DepotSync</h1>
+                    <p id="statusSubtitle" class="text-xs text-slate-400">Multi-Broker Portfolio & Sparpläne · Offline/lokale Werte aktiv</p>
+                </div>
             </div>
-          `;
-        }).join('');
-      } catch (e) {
-        document.getElementById('statusText').textContent = 'Anzeigefehler abgefangen — bitte neu laden.';
-      }
-    }
+            <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" onclick="openPositionModal()" class="btn-primary">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Neue Position</span>
+                </button>
+                <button type="button" onclick="loadCloudPrices(true)" class="btn-secondary">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    <span>Live-Kurse</span>
+                </button>
+                <button type="button" onclick="openResetModal()" class="btn-secondary">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>Zurücksetzen</span>
+                </button>
+            </div>
+        </div>
+    </header>
 
-    function openModal() { document.getElementById('modalBackdrop').classList.add('open'); }
-    function closeModal() { document.getElementById('modalBackdrop').classList.remove('open'); }
+    <main class="max-w-7xl mx-auto px-4 py-5 space-y-5">
 
-    function addPosition() {
-      const name = document.getElementById('mName').value.trim();
-      const isin = document.getElementById('mIsin').value.trim().toUpperCase();
-      const shares = parseFloat(document.getElementById('mShares').value) || 0;
-      const buyPrice = parseFloat(document.getElementById('mBuy').value) || 0;
-      const savings = parseFloat(document.getElementById('mSavings').value) || 0;
-      const broker = document.getElementById('mBroker').value;
-      if (!name || !isin || shares <= 0) return;
+        <section class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="brokerFilters"></section>
 
-      positions.push({
-        id: String(Date.now()),
-        broker,
-        name,
-        isin,
-        shares,
-        buyPrice,
-        fallbackPrice: buyPrice,
-        savings
-      });
-      savePositions();
-      closeModal();
-      render();
-    }
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="card p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Gesamtwert</span>
+                    <span class="text-amber-400"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+                </div>
+                <div id="kpiTotalValue" class="text-2xl font-bold tabular-nums text-white">—</div>
+                <div id="kpiFilterLabel" class="text-xs text-slate-400 mt-1">Alle Broker</div>
+            </div>
 
-    function resetData() {
-      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-      positions = [...DEFAULT_POSITIONS];
-      render();
-    }
+            <div class="card p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Einstandswert</span>
+                    <span class="text-slate-400"><i data-lucide="piggy-bank" class="w-4 h-4"></i></span>
+                </div>
+                <div id="kpiCostBasis" class="text-2xl font-bold tabular-nums text-white">—</div>
+                <div class="text-xs text-slate-400 mt-1">Investiertes Kapital</div>
+            </div>
 
-    loadPositions();
-    render();
-    loadPrices(false);
-  </script>
+            <div class="card p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Gesamt-G/V</span>
+                    <span id="kpiGainIcon" class="text-emerald-400"><i data-lucide="trending-up" class="w-4 h-4"></i></span>
+                </div>
+                <div id="kpiTotalGain" class="text-2xl font-bold tabular-nums text-emerald-400">—</div>
+                <div class="mt-1">
+                    <span id="kpiTotalGainPct" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums bg-emerald-500/15 text-emerald-400">—</span>
+                </div>
+            </div>
+
+            <div class="card p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Heute</span>
+                    <span class="text-sky-400"><i data-lucide="activity" class="w-4 h-4"></i></span>
+                </div>
+                <div id="kpiTodayGain" class="text-2xl font-bold tabular-nums text-slate-200">—</div>
+                <div id="kpiTodayMeta" class="text-xs text-slate-400 mt-1">0 ↑ · 0 ↓ · 0 sonstiges</div>
+            </div>
+
+            <div class="card p-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-slate-400 uppercase tracking-wider">Monatl. Sparplan</span>
+                    <span class="text-amber-400"><i data-lucide="repeat" class="w-4 h-4"></i></span>
+                </div>
+                <div id="kpiSparplanSum" class="text-2xl font-bold tabular-nums text-amber-400">—</div>
+                <div id="kpiSparplanCount" class="text-xs text-slate-400 mt-1">Aktive Sparpläne</div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="card p-5 lg:col-span-1 flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-semibold text-white">Aufteilung nach Broker</h2>
+                    <span class="text-xs text-slate-400">Wertanteil</span>
+                </div>
+                <div id="chartWrapper" class="relative h-60 flex items-center justify-center">
+                    <canvas id="brokerChart"></canvas>
+                </div>
+                <p id="chartFallback" class="hidden text-xs text-slate-400 text-center py-10">
+                    Diagramm-Bibliothek offline nicht verfügbar – alle Zahlen und Broker-Summen werden rechts vollständig angezeigt.
+                </p>
+            </div>
+
+            <div class="card p-5 lg:col-span-2">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-semibold text-white">Broker-Übersicht</h2>
+                    <span class="text-xs text-slate-400">Einzelwerte & Sparpläne</span>
+                </div>
+                <div id="brokerSummaryGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+        </section>
+
+        <section class="card overflow-hidden">
+            <div class="p-4 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-semibold text-white">Portfolio-Positionen</h2>
+                    <p id="tableCount" class="text-xs text-slate-400">0 Positionen</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div id="moveFilters" class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" class="pill active" data-move="ALL" onclick="setMoveFilter('ALL')">Alle</button>
+                        <button type="button" class="pill" data-move="UP" onclick="setMoveFilter('UP')">Nach oben</button>
+                        <button type="button" class="pill" data-move="DOWN" onclick="setMoveFilter('DOWN')">Nach unten</button>
+                        <button type="button" class="pill" data-move="OTHER" onclick="setMoveFilter('OTHER')">Sonstiges</button>
+                    </div>
+                    <div class="w-full sm:w-64">
+                        <input type="text" id="searchInput" placeholder="Suchen (Name, ISIN, Broker...)">
+                    </div>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Wertpapier / ISIN</th>
+                            <th>Broker</th>
+                            <th class="text-right">Stück</th>
+                            <th class="text-right">Ø Einstand</th>
+                            <th class="text-right">Akt. Kurs</th>
+                            <th class="text-right">Gesamtwert</th>
+                            <th class="text-right">G/V (€ / %)</th>
+                            <th class="text-right">Heute</th>
+                            <th>Sparplan</th>
+                            <th class="text-right">Aktionen</th>
+                        </tr>
+                    </thead>
+                    <tbody id="positionsTableBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer class="text-center text-xs text-slate-500 py-4">
+            DepotSync • Offline-fähig • Lokal gespeichert + Cloud-Kurse (v10)
+        </footer>
+    </main>
+
+    <!-- Add / Edit Position Modal -->
+    <div id="positionModal" class="modal-backdrop" onclick="if(event.target === this) closePositionModal()">
+        <div class="card w-full max-w-lg p-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+                <h3 id="modalTitle" class="text-base font-semibold text-white">Neue Position</h3>
+                <button type="button" onclick="closePositionModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+            </div>
+            <form id="positionForm" onsubmit="savePosition(event)" class="space-y-3">
+                <input type="hidden" id="posId">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Wertpapiername *</label>
+                    <input type="text" id="posName" required placeholder="z.B. iShares Core MSCI EM IMI">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">ISIN *</label>
+                        <input type="text" id="posIsin" required placeholder="IE00BKM4GZ66">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Broker *</label>
+                        <input type="text" id="posBroker" list="brokerList" required placeholder="Vero">
+                        <datalist id="brokerList">
+                            <option value="Mariella"></option>
+                            <option value="Vero"></option>
+                            <option value="Gino"></option>
+                        </datalist>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Stück *</label>
+                        <input type="number" id="posShares" step="any" min="0.00001" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Ø Einstand (€) *</label>
+                        <input type="number" id="posAvgPrice" step="any" min="0" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Akt. Kurs (€) *</label>
+                        <input type="number" id="posCurrentPrice" step="any" min="0" required>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Sparplan Betrag (€)</label>
+                        <input type="number" id="posSparplanAmount" step="any" min="0" placeholder="0">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Ausführungstag (1–31)</label>
+                        <input type="number" id="posSparplanDay" min="1" max="31" placeholder="23">
+                    </div>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-3">
+                    <button type="button" onclick="closePositionModal()" class="btn-secondary">Abbrechen</button>
+                    <button type="submit" class="btn-primary">Speichern</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirm Delete Modal -->
+    <div id="deleteModal" class="modal-backdrop" onclick="if(event.target === this) closeDeleteModal()">
+        <div class="card w-full max-w-sm p-5 text-center shadow-2xl">
+            <h3 class="text-base font-semibold text-white mb-2">Position löschen?</h3>
+            <p class="text-xs text-slate-400 mb-5"><span id="deletePosName" class="text-slate-200 font-medium"></span> wird aus deinem lokalen Dashboard entfernt.</p>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="closeDeleteModal()" class="btn-secondary flex-1 justify-center">Abbrechen</button>
+                <button type="button" onclick="confirmDelete()" class="flex-1 px-4 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold border-0 cursor-pointer">Löschen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Reset Modal -->
+    <div id="resetModal" class="modal-backdrop" onclick="if(event.target === this) closeResetModal()">
+        <div class="card w-full max-w-sm p-5 text-center shadow-2xl">
+            <h3 class="text-base font-semibold text-white mb-2">Daten zurücksetzen?</h3>
+            <p class="text-xs text-slate-400 mb-5">Alle Änderungen werden durch die 20 hinterlegten Standard-Positionen ersetzt.</p>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="closeResetModal()" class="btn-secondary flex-1 justify-center">Abbrechen</button>
+                <button type="button" onclick="confirmReset()" class="btn-primary flex-1 justify-center">Zurücksetzen</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'portfolio_dashboard_v10';
+
+        const DEFAULT_POSITIONS = [
+            // Mariella
+            { id: 'm1', broker: 'Mariella', name: 'iShares Core MSCI EM IMI UCITS ETF USD Acc', isin: 'IE00BKM4GZ66', shares: 11.46017, avgPrice: 42.756783, currentPrice: 44.5124, sparplanAmount: 10, sparplanDay: 23 },
+            { id: 'm2', broker: 'Mariella', name: 'Xtrackers MSCI World ex USA UCITS ETF 1C', isin: 'IE0006WW1TQ4', shares: 13.20441, avgPrice: 37.108814, currentPrice: 40.9696, sparplanAmount: 10, sparplanDay: 23 },
+
+            // Vero
+            { id: 'v1', broker: 'Vero', name: 'iShares Core MSCI EM IMI UCITS ETF USD Acc', isin: 'IE00BKM4GZ66', shares: 25.2404, avgPrice: 39.619023, currentPrice: 44.5140, sparplanAmount: 25, sparplanDay: 23 },
+            { id: 'v2', broker: 'Vero', name: 'iShares Dow Jones Global Leaders Screened UCITS ETF USD Acc', isin: 'IE00B57X3V84', shares: 4.02935, avgPrice: 86.862645, currentPrice: 92.6601, sparplanAmount: 25, sparplanDay: 23 },
+            { id: 'v3', broker: 'Vero', name: 'iShares Core S&P 500 UCITS ETF USD Acc', isin: 'IE00B5BMR087', shares: 0.64397, avgPrice: 659.968632, currentPrice: 750.5474, sparplanAmount: 25, sparplanDay: 23 },
+            { id: 'v4', broker: 'Vero', name: 'Vanguard FTSE All-World High Dividend Yield UCITS ETF USD Acc', isin: 'IE00BK5BR626', shares: 4.99642, avgPrice: 85.060904, currentPrice: 97.5799, sparplanAmount: 25, sparplanDay: 23 },
+            { id: 'v5', broker: 'Vero', name: 'Xtrackers MSCI World ex USA UCITS ETF 1C', isin: 'IE0006WW1TQ4', shares: 28.1338, avgPrice: 35.544434, currentPrice: 40.9650, sparplanAmount: 25, sparplanDay: 23 },
+            { id: 'v6_1', broker: 'Vero', name: 'Deutsche Telekom AG (17.11.2021)', isin: 'DE0005557508', shares: 44.856, avgPrice: 16.72, currentPrice: 29.37, sparplanAmount: 0, sparplanDay: 0 },
+            { id: 'v6_2', broker: 'Vero', name: 'Deutsche Telekom AG (24.02.2023)', isin: 'DE0005557508', shares: 14.316, avgPrice: 20.955, currentPrice: 29.37, sparplanAmount: 0, sparplanDay: 0 },
+            { id: 'v6_3', broker: 'Vero', name: 'Deutsche Telekom AG (18.10.2023)', isin: 'DE0005557508', shares: 18.532, avgPrice: 20.235, currentPrice: 29.37, sparplanAmount: 0, sparplanDay: 0 },
+            { id: 'v6_4', broker: 'Vero', name: 'Deutsche Telekom AG (17.10.2024)', isin: 'DE0005557508', shares: 26.882, avgPrice: 27.90, currentPrice: 29.37, sparplanAmount: 0, sparplanDay: 0 },
+            { id: 'v6_5', broker: 'Vero', name: 'Deutsche Telekom AG (16.10.2025)', isin: 'DE0005557508', shares: 20.527, avgPrice: 29.23, currentPrice: 29.37, sparplanAmount: 0, sparplanDay: 0 },
+            { id: 'v6_6', broker: 'Vero', name: 'Deutsche Telekom AG (15.10.2026)', isin: 'DE0005557508', shares: 18.322, avgPrice: 24.56, currentPrice: 29.37, sparplanAmount: 0, sparplanDay: 0 },
+
+            // Gino
+            { id: 'g1', broker: 'Gino', name: 'iShares Core MSCI EM IMI UCITS ETF USD Acc', isin: 'IE00BKM4GZ66', shares: 8.35511, avgPrice: 45.481149, currentPrice: 44.5213, sparplanAmount: 40, sparplanDay: 1 },
+            { id: 'g2', broker: 'Gino', name: 'iShares EURO STOXX Banks 30-15 UCITS ETF (DE)', isin: 'DE0006289309', shares: 3.6015, avgPrice: 29.154519, currentPrice: 27.8356, sparplanAmount: 15, sparplanDay: 7 },
+            { id: 'g3', broker: 'Gino', name: 'Vanguard FTSE All-World High Dividend Yield UCITS ETF USD Acc', isin: 'IE00BK5BR626', shares: 1.27855, avgPrice: 89.945642, currentPrice: 97.5793, sparplanAmount: 10, sparplanDay: 1 },
+            { id: 'g4', broker: 'Gino', name: 'Xtrackers MSCI World Consumer Staples UCITS ETF 1C', isin: 'IE00BM67HN09', shares: 1.79064, avgPrice: 47.469061, currentPrice: 54.6788, sparplanAmount: 5, sparplanDay: 1 },
+            { id: 'g5', broker: 'Gino', name: 'Xtrackers MSCI World Quality UCITS ETF 1C USD', isin: 'IE00BL25JL35', shares: 1.51296, avgPrice: 76.009941, currentPrice: 83.1284, sparplanAmount: 10, sparplanDay: 1 },
+            { id: 'g6', broker: 'Gino', name: 'Xtrackers MSCI World ex USA UCITS ETF 1C', isin: 'IE0006WW1TQ4', shares: 6.25631, avgPrice: 38.36127, currentPrice: 40.9842, sparplanAmount: 20, sparplanDay: 1 },
+            { id: 's1', broker: 'Gino', name: 'Deka-GlobalChampions CF', isin: 'DE000DK0ECU8', shares: 1, avgPrice: 1479.99, currentPrice: 1767.31, sparplanAmount: 40, sparplanDay: 30 }
+        ];
+
+        const BROKER_COLORS = ['#f59e0b', '#10b981', '#38bdf8', '#a78bfa', '#f43f5e', '#fb923c'];
+
+        let positions = [];
+        let cloudPrices = {};
+        let cloudChanges = {};
+        let activeBroker = 'ALL';
+        let activeMove = 'ALL';
+        let searchQuery = '';
+        let deleteTargetId = null;
+        let brokerChartInstance = null;
+
+        const eurFmt = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
+        const pctFmt = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const qtyFmt = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 5 });
+
+        function fmtEUR(val, showSign = false) {
+            const num = Number(val) || 0;
+            return (showSign && num > 0 ? '+' : '') + eurFmt.format(num);
+        }
+
+        function fmtPct(val, showSign = false) {
+            const num = Number(val) || 0;
+            return (showSign && num > 0 ? '+' : '') + pctFmt.format(num) + ' %';
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+            });
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(function() {
+                el.classList.add('hidden');
+            }, 2600);
+        }
+
+        function loadPositions() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        positions = parsed;
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.warn('localStorage load skipped:', err);
+            }
+            positions = JSON.parse(JSON.stringify(DEFAULT_POSITIONS));
+            savePositions();
+        }
+
+        function savePositions() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(positions));
+            } catch (err) {
+                console.warn('localStorage save skipped:', err);
+            }
+        }
+
+        function getMoveDirection(change) {
+            if (!change || !Number.isFinite(Number(change.pct))) return 'OTHER';
+            const pct = Number(change.pct);
+            if (pct > 0.05) return 'UP';
+            if (pct < -0.05) return 'DOWN';
+            return 'OTHER';
+        }
+
+        function enrich(p) {
+            const shares = Number(p.shares) || 0;
+            const avgPrice = Number(p.avgPrice) || 0;
+            const cloudPrice = Number(cloudPrices[p.isin]);
+            const currentPrice = Number.isFinite(cloudPrice) && cloudPrice > 0 ? cloudPrice : (Number(p.currentPrice) || 0);
+            const costBasis = shares * avgPrice;
+            const totalValue = shares * currentPrice;
+            const gain = totalValue - costBasis;
+            const gainPct = costBasis > 0 ? (gain / costBasis) * 100 : 0;
+
+            const ch = cloudChanges[p.isin] || null;
+            const todayPct = ch && Number.isFinite(Number(ch.pct)) ? Number(ch.pct) : null;
+            const todayDiff = todayPct !== null ? totalValue * (todayPct / 100) : 0;
+            const moveDir = getMoveDirection(ch);
+
+            const sparplanAmount = Number(p.sparplanAmount) || 0;
+            const sparplanDay = Number(p.sparplanDay) || 0;
+            return { ...p, shares, avgPrice, currentPrice, costBasis, totalValue, gain, gainPct, todayPct, todayDiff, moveDir, sparplanAmount, sparplanDay };
+        }
+
+        async function loadCloudPrices(showFeedback = false) {
+            const subEl = document.getElementById('statusSubtitle');
+            try {
+                const res = await fetch(`./prices.json?t=${Date.now()}`, { cache: 'no-store' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                const cleanPrices = {};
+                for (const [isin, val] of Object.entries(data.prices || {})) {
+                    const num = Number(val);
+                    if (Number.isFinite(num) && num > 0) cleanPrices[isin] = num;
+                }
+                cloudPrices = cleanPrices;
+                cloudChanges = data.changes || {};
+                const count = Object.keys(cloudPrices).length;
+                const stamp = data.updated_at ? new Date(data.updated_at).toLocaleString('de-DE') : 'unbekannt';
+                if (subEl) {
+                    subEl.textContent = count > 0
+                        ? `Cloud-Kurse aktiv (${count} ISINs) · Stand: ${stamp}`
+                        : 'prices.json ohne gültige Kurse — lokale Werte aktiv.';
+                }
+                if (showFeedback) showToast('Cloud-Kurse aktualisiert');
+            } catch (err) {
+                if (subEl && !Object.keys(cloudPrices).length) {
+                    subEl.textContent = 'Offline oder prices.json nicht erreichbar — lokale Werte aktiv.';
+                }
+                if (showFeedback) showToast('Keine Cloud-Kurse erreichbar (lokale Werte aktiv)');
+            }
+            renderAll();
+        }
+
+        function getBrokerList() {
+            const fixed = ['Mariella', 'Vero', 'Gino'];
+            const existing = Array.from(new Set(positions.map(p => p.broker)));
+            const extras = existing.filter(b => !fixed.includes(b)).sort();
+            return [...fixed.filter(b => existing.includes(b)), ...extras];
+        }
+
+        function renderBrokerFilters() {
+            const container = document.getElementById('brokerFilters');
+            if (!container) return;
+            const brokers = getBrokerList();
+            if (activeBroker !== 'ALL' && !brokers.includes(activeBroker)) {
+                activeBroker = 'ALL';
+            }
+
+            let html = `<button type="button" class="pill ${activeBroker === 'ALL' ? 'active' : ''}" onclick="setBrokerFilter('ALL')">Alle <span class="opacity-75 text-xs">(${positions.length})</span></button>`;
+            brokers.forEach(function(broker) {
+                const count = positions.filter(p => p.broker === broker).length;
+                const safeBroker = escapeHtml(broker).replace(/'/g, "\\'");
+                html += `<button type="button" class="pill ${activeBroker === broker ? 'active' : ''}" onclick="setBrokerFilter('${safeBroker}')">${escapeHtml(broker)} <span class="opacity-75 text-xs">(${count})</span></button>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function setBrokerFilter(broker) {
+            activeBroker = broker;
+            renderAll();
+        }
+
+        function setMoveFilter(move) {
+            activeMove = move;
+            document.querySelectorAll('#moveFilters button').forEach(b => b.classList.toggle('active', b.dataset.move === move));
+            renderTable(getFiltered(true));
+        }
+
+        function getFiltered(applyTableFilters) {
+            return positions.map(enrich).filter(function(p) {
+                if (activeBroker !== 'ALL' && p.broker !== activeBroker) return false;
+                if (applyTableFilters) {
+                    if (activeMove !== 'ALL' && p.moveDir !== activeMove) return false;
+                    if (searchQuery.trim() !== '') {
+                        const q = searchQuery.toLowerCase();
+                        return p.name.toLowerCase().includes(q) ||
+                               p.isin.toLowerCase().includes(q) ||
+                               p.broker.toLowerCase().includes(q);
+                    }
+                }
+                return true;
+            });
+        }
+
+        function renderKPIs(data) {
+            const totalValue = data.reduce((s, p) => s + p.totalValue, 0);
+            const totalCost = data.reduce((s, p) => s + p.costBasis, 0);
+            const totalGain = totalValue - totalCost;
+            const totalGainPct = totalCost > 0 ? (totalGain / totalCost) * 100 : 0;
+            const todayGain = data.reduce((s, p) => s + p.todayDiff, 0);
+            const upCount = data.filter(p => p.moveDir === 'UP').length;
+            const downCount = data.filter(p => p.moveDir === 'DOWN').length;
+            const otherCount = data.filter(p => p.moveDir === 'OTHER').length;
+            const sparplanSum = data.reduce((s, p) => s + p.sparplanAmount, 0);
+            const sparplanCount = data.filter(p => p.sparplanAmount > 0).length;
+
+            document.getElementById('kpiTotalValue').textContent = fmtEUR(totalValue);
+            document.getElementById('kpiCostBasis').textContent = fmtEUR(totalCost);
+            document.getElementById('kpiFilterLabel').textContent = activeBroker === 'ALL' ? 'Alle Broker kombiniert' : activeBroker;
+
+            const isPos = totalGain >= 0;
+            const gainEl = document.getElementById('kpiTotalGain');
+            const gainPctEl = document.getElementById('kpiTotalGainPct');
+            gainEl.textContent = fmtEUR(totalGain, true);
+            gainEl.className = 'text-2xl font-bold tabular-nums ' + (isPos ? 'text-emerald-400' : 'text-rose-400');
+            gainPctEl.textContent = fmtPct(totalGainPct, true);
+            gainPctEl.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums ' +
+                (isPos ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400');
+
+            const todayEl = document.getElementById('kpiTodayGain');
+            todayEl.textContent = fmtEUR(todayGain, true);
+            todayEl.className = 'text-2xl font-bold tabular-nums ' + (todayGain > 0 ? 'text-emerald-400' : todayGain < 0 ? 'text-rose-400' : 'text-slate-200');
+            document.getElementById('kpiTodayMeta').textContent = `${upCount} ↑ · ${downCount} ↓ · ${otherCount} sonstiges`;
+
+            document.getElementById('kpiSparplanSum').textContent = fmtEUR(sparplanSum);
+            document.getElementById('kpiSparplanCount').textContent = sparplanCount + ' aktive Sparpläne';
+        }
+
+        function renderBrokerSummary() {
+            const grid = document.getElementById('brokerSummaryGrid');
+            if (!grid) return;
+            const allEnriched = positions.map(enrich);
+            const brokers = getBrokerList();
+
+            grid.innerHTML = brokers.map(function(broker, idx) {
+                const items = allEnriched.filter(p => p.broker === broker);
+                const value = items.reduce((s, p) => s + p.totalValue, 0);
+                const cost = items.reduce((s, p) => s + p.costBasis, 0);
+                const gain = value - cost;
+                const gainPct = cost > 0 ? (gain / cost) * 100 : 0;
+                const spSum = items.reduce((s, p) => s + p.sparplanAmount, 0);
+                const color = BROKER_COLORS[idx % BROKER_COLORS.length];
+                const isPos = gain >= 0;
+                const safeBroker = escapeHtml(broker).replace(/'/g, "\\'");
+
+                return `
+                    <div onclick="setBrokerFilter('${safeBroker}')" class="p-4 rounded-xl bg-slate-950/60 border border-slate-800 hover:border-amber-500/50 cursor-pointer transition">
+                        <div class="flex items-center justify-between mb-1">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full" style="background:${color}"></span>
+                                <span class="text-sm font-semibold text-white">${escapeHtml(broker)}</span>
+                            </div>
+                            <span class="text-xs text-slate-400">${items.length} Pos.</span>
+                        </div>
+                        <div class="text-lg font-bold tabular-nums text-white">${fmtEUR(value)}</div>
+                        <div class="flex items-center justify-between mt-1 text-xs tabular-nums">
+                            <span class="${isPos ? 'text-emerald-400' : 'text-rose-400'}">${fmtEUR(gain, true)} (${fmtPct(gainPct, true)})</span>
+                            <span class="text-amber-400">${fmtEUR(spSum)}/M</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderChart() {
+            const canvas = document.getElementById('brokerChart');
+            const wrapper = document.getElementById('chartWrapper');
+            const fallback = document.getElementById('chartFallback');
+            if (!canvas || !wrapper || !fallback) return;
+
+            try {
+                if (typeof Chart === 'undefined') {
+                    wrapper.classList.add('hidden');
+                    fallback.classList.remove('hidden');
+                    return;
+                }
+                wrapper.classList.remove('hidden');
+                fallback.classList.add('hidden');
+
+                const allEnriched = positions.map(enrich);
+                const brokers = getBrokerList();
+                const values = brokers.map(b => allEnriched.filter(p => p.broker === b).reduce((s, p) => s + p.totalValue, 0));
+
+                if (brokerChartInstance) brokerChartInstance.destroy();
+                brokerChartInstance = new Chart(canvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: brokers,
+                        datasets: [{
+                            data: values,
+                            backgroundColor: BROKER_COLORS.slice(0, brokers.length),
+                            borderColor: '#0f172a',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '64%',
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { color: '#cbd5e1', boxWidth: 10, padding: 12, font: { size: 11 } }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(ctx) {
+                                        const total = values.reduce((a, b) => a + b, 0);
+                                        const pct = total > 0 ? ((ctx.raw / total) * 100).toFixed(1).replace('.', ',') : '0';
+                                        return ' ' + fmtEUR(ctx.raw) + ' (' + pct + ' %)';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            } catch (err) {
+                console.warn('Chart rendering skipped:', err);
+                wrapper.classList.add('hidden');
+                fallback.classList.remove('hidden');
+            }
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('positionsTableBody');
+            const countEl = document.getElementById('tableCount');
+            if (!tbody) return;
+            if (countEl) countEl.textContent = data.length + ' Positionen angezeigt';
+
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="10" class="text-center py-8 text-slate-400">Keine Positionen gefunden.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = data.map(function(p) {
+                const isPos = p.gain >= 0;
+                const gainCls = isPos ? 'text-emerald-400' : 'text-rose-400';
+                const moveCls = p.moveDir === 'UP' ? 'text-emerald-400' : p.moveDir === 'DOWN' ? 'text-rose-400' : 'text-slate-400';
+                const moveArrow = p.moveDir === 'UP' ? '↑' : p.moveDir === 'DOWN' ? '↓' : '•';
+                const todayText = p.todayPct !== null ? `${moveArrow} ${fmtPct(p.todayPct, true)}` : '—';
+                const spText = p.sparplanAmount > 0
+                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 text-xs font-medium whitespace-nowrap">${fmtEUR(p.sparplanAmount)} · ${p.sparplanDay}.</span>`
+                    : '<span class="text-slate-500 text-xs">—</span>';
+
+                return `
+                    <tr class="hover:bg-slate-800/40 transition-colors">
+                        <td>
+                            <div class="font-semibold text-white leading-snug min-w-[200px]">${escapeHtml(p.name)}</div>
+                            <div class="text-xs text-slate-400 font-mono mt-0.5">${escapeHtml(p.isin)}</div>
+                        </td>
+                        <td class="whitespace-nowrap text-slate-300 font-medium">${escapeHtml(p.broker)}</td>
+                        <td class="text-right tabular-nums text-slate-200 whitespace-nowrap">${qtyFmt.format(p.shares)}</td>
+                        <td class="text-right tabular-nums text-slate-300 whitespace-nowrap">${fmtEUR(p.avgPrice)}</td>
+                        <td class="text-right tabular-nums text-white font-medium whitespace-nowrap">${fmtEUR(p.currentPrice)}</td>
+                        <td class="text-right tabular-nums text-white font-semibold whitespace-nowrap">${fmtEUR(p.totalValue)}</td>
+                        <td class="text-right tabular-nums whitespace-nowrap ${gainCls}">
+                            <div class="font-semibold">${fmtEUR(p.gain, true)}</div>
+                            <div class="text-xs opacity-90">${fmtPct(p.gainPct, true)}</div>
+                        </td>
+                        <td class="text-right tabular-nums whitespace-nowrap font-semibold ${moveCls}">${todayText}</td>
+                        <td class="whitespace-nowrap">${spText}</td>
+                        <td class="text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button type="button" onclick="openPositionModal('${escapeHtml(p.id)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-200 text-xs font-medium border border-slate-700 cursor-pointer">Bearbeiten</button>
+                                <button type="button" onclick="openDeleteModal('${escapeHtml(p.id)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-rose-400 hover:text-white text-xs font-medium border border-slate-700 cursor-pointer">Löschen</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function refreshIcons() {
+            try {
+                if (typeof lucide !== 'undefined' && lucide.createIcons) {
+                    lucide.createIcons();
+                }
+            } catch (err) {
+                console.warn('Lucide icons skipped:', err);
+            }
+        }
+
+        function renderAll() {
+            renderBrokerFilters();
+            const kpiData = getFiltered(false);
+            const tableData = getFiltered(true);
+            renderKPIs(kpiData);
+            renderBrokerSummary();
+            renderChart();
+            renderTable(tableData);
+            refreshIcons();
+        }
+
+        function openPositionModal(id) {
+            const modal = document.getElementById('positionModal');
+            const title = document.getElementById('modalTitle');
+            document.getElementById('positionForm').reset();
+
+            if (id) {
+                const pos = positions.find(p => p.id === id);
+                if (!pos) return;
+                title.textContent = 'Position bearbeiten';
+                document.getElementById('posId').value = pos.id;
+                document.getElementById('posName').value = pos.name;
+                document.getElementById('posIsin').value = pos.isin;
+                document.getElementById('posBroker').value = pos.broker;
+                document.getElementById('posShares').value = pos.shares;
+                document.getElementById('posAvgPrice').value = pos.avgPrice;
+                document.getElementById('posCurrentPrice').value = pos.currentPrice;
+                document.getElementById('posSparplanAmount').value = pos.sparplanAmount || '';
+                document.getElementById('posSparplanDay').value = pos.sparplanDay || '';
+            } else {
+                title.textContent = 'Neue Position hinzufügen';
+                document.getElementById('posId').value = '';
+                document.getElementById('posBroker').value = activeBroker !== 'ALL' ? activeBroker : 'Vero';
+            }
+            modal.classList.add('open');
+        }
+
+        function closePositionModal() {
+            document.getElementById('positionModal').classList.remove('open');
+        }
+
+        function savePosition(e) {
+            e.preventDefault();
+            const id = document.getElementById('posId').value;
+            const entry = {
+                id: id || ('pos_' + Date.now()),
+                name: document.getElementById('posName').value.trim(),
+                isin: document.getElementById('posIsin').value.trim().toUpperCase(),
+                broker: document.getElementById('posBroker').value.trim(),
+                shares: parseFloat(document.getElementById('posShares').value) || 0,
+                avgPrice: parseFloat(document.getElementById('posAvgPrice').value) || 0,
+                currentPrice: parseFloat(document.getElementById('posCurrentPrice').value) || 0,
+                sparplanAmount: parseFloat(document.getElementById('posSparplanAmount').value) || 0,
+                sparplanDay: parseInt(document.getElementById('posSparplanDay').value, 10) || 1
+            };
+
+            if (id) {
+                const idx = positions.findIndex(p => p.id === id);
+                if (idx !== -1) positions[idx] = entry;
+                showToast('Position aktualisiert');
+            } else {
+                positions.push(entry);
+                showToast('Neue Position hinzugefügt');
+            }
+            savePositions();
+            closePositionModal();
+            renderAll();
+        }
+
+        function openDeleteModal(id) {
+            const pos = positions.find(p => p.id === id);
+            if (!pos) return;
+            deleteTargetId = id;
+            document.getElementById('deletePosName').textContent = pos.name;
+            document.getElementById('deleteModal').classList.add('open');
+        }
+
+        function closeDeleteModal() {
+            deleteTargetId = null;
+            document.getElementById('deleteModal').classList.remove('open');
+        }
+
+        function confirmDelete() {
+            if (!deleteTargetId) return;
+            positions = positions.filter(p => p.id !== deleteTargetId);
+            savePositions();
+            closeDeleteModal();
+            renderAll();
+            showToast('Position gelöscht');
+        }
+
+        function openResetModal() {
+            document.getElementById('resetModal').classList.add('open');
+        }
+
+        function closeResetModal() {
+            document.getElementById('resetModal').classList.remove('open');
+        }
+
+        function confirmReset() {
+            positions = JSON.parse(JSON.stringify(DEFAULT_POSITIONS));
+            activeBroker = 'ALL';
+            activeMove = 'ALL';
+            savePositions();
+            closeResetModal();
+            renderAll();
+            showToast('Alle 20 Standard-Positionen wiederhergestellt');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadPositions();
+            renderAll();
+            loadCloudPrices(false);
+
+            const searchEl = document.getElementById('searchInput');
+            if (searchEl) {
+                searchEl.addEventListener('input', function(e) {
+                    searchQuery = e.target.value;
+                    renderTable(getFiltered(true));
+                });
+            }
+        });
+    </script>
 </body>
 </html>
